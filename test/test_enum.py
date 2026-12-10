@@ -3,10 +3,13 @@
 
 import datetime
 import enum
+import sys
 
 import pytest
 
 import orjson
+
+from .util import SUPPORTS_GETREFCOUNT
 
 
 class StrEnum(str, enum.Enum):
@@ -119,3 +122,14 @@ class TestEnum:
         assert (
             orjson.dumps({IntEnum.ONE: 1}, option=orjson.OPT_NON_STR_KEYS) == b'{"1":1}'
         )
+
+    def test_reference_cleanup_enum(self):
+        """
+        references to enum member values are cleaned up
+        """
+        ref = UnspecifiedEnum.D.value
+        if SUPPORTS_GETREFCOUNT:
+            refcount = sys.getrefcount(ref)
+        assert orjson.dumps(UnspecifiedEnum.D) == b'{"d":1}'
+        if SUPPORTS_GETREFCOUNT:
+            assert sys.getrefcount(ref) == refcount

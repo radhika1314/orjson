@@ -8,7 +8,7 @@ import pytest
 
 import orjson
 
-from .util import numpy
+from .util import SUPPORTS_GETREFCOUNT, numpy
 
 
 def numpy_default(obj):
@@ -391,6 +391,19 @@ class TestNumpy:
             raise AssertionError()
         except TypeError as exc:
             assert str(exc) == "unsupported numpy.datetime64 unit: picoseconds"
+
+    def test_reference_cleanup_numpy_array_datetime64_nat(self):
+        """
+        references read from a numpy array's dtype are cleaned up
+        """
+        arr = numpy.zeros(2, dtype="datetime64")
+        if SUPPORTS_GETREFCOUNT:
+            refcount = sys.getrefcount(arr.dtype)
+        with pytest.raises(orjson.JSONEncodeError) as cm:
+            orjson.dumps(arr, option=orjson.OPT_SERIALIZE_NUMPY)
+        assert str(cm.value) == "unsupported numpy.datetime64 unit: NaT"
+        if SUPPORTS_GETREFCOUNT:
+            assert sys.getrefcount(arr.dtype) == refcount
 
     def test_numpy_array_d2_i64(self):
         assert (

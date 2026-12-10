@@ -91,43 +91,44 @@ impl NumpyDatetimeUnit {
         let descr = unsafe { PyObject_GetAttr(dtype, DESCR_STR) };
         let el0 = unsafe { PyListRef::from_ptr_unchecked(descr).get(0) };
         let descr_str = unsafe { PyTupleRef::from_ptr_unchecked(el0).get(1) };
-        match PyStrRef::from_ptr(descr_str) {
+        let ret = match PyStrRef::from_ptr(descr_str) {
             Ok(uni) => {
                 match uni.as_str() {
                     Some(as_str) => {
                         if as_str.len() < 5 {
-                            return Self::NaT;
+                            Self::NaT
+                        } else {
+                            // unit descriptions are found at
+                            // https://github.com/numpy/numpy/blob/b235f9e701e14ed6f6f6dcba885f7986a833743f/numpy/core/src/multiarray/datetime.c#L79-L96.
+                            match &as_str[4..as_str.len() - 1] {
+                                "Y" => Self::Years,
+                                "M" => Self::Months,
+                                "W" => Self::Weeks,
+                                "D" => Self::Days,
+                                "h" => Self::Hours,
+                                "m" => Self::Minutes,
+                                "s" => Self::Seconds,
+                                "ms" => Self::Milliseconds,
+                                "us" => Self::Microseconds,
+                                "ns" => Self::Nanoseconds,
+                                "ps" => Self::Picoseconds,
+                                "fs" => Self::Femtoseconds,
+                                "as" => Self::Attoseconds,
+                                "generic" => Self::Generic,
+                                _ => unreachable!(),
+                            }
                         }
-                        // unit descriptions are found at
-                        // https://github.com/numpy/numpy/blob/b235f9e701e14ed6f6f6dcba885f7986a833743f/numpy/core/src/multiarray/datetime.c#L79-L96.
-                        let ret = match &as_str[4..as_str.len() - 1] {
-                            "Y" => Self::Years,
-                            "M" => Self::Months,
-                            "W" => Self::Weeks,
-                            "D" => Self::Days,
-                            "h" => Self::Hours,
-                            "m" => Self::Minutes,
-                            "s" => Self::Seconds,
-                            "ms" => Self::Milliseconds,
-                            "us" => Self::Microseconds,
-                            "ns" => Self::Nanoseconds,
-                            "ps" => Self::Picoseconds,
-                            "fs" => Self::Femtoseconds,
-                            "as" => Self::Attoseconds,
-                            "generic" => Self::Generic,
-                            _ => unreachable!(),
-                        };
-                        unsafe {
-                            Py_DECREF(dtype);
-                            Py_DECREF(descr);
-                        };
-                        ret
                     }
                     None => Self::NaT,
                 }
             }
             Err(_) => Self::NaT,
-        }
+        };
+        unsafe {
+            Py_DECREF(dtype);
+            Py_DECREF(descr);
+        };
+        ret
     }
 
     #[cold]

@@ -629,7 +629,11 @@ where
     fn serialize_enum(&mut self, ptr: *mut PyObject) -> Result<(), SerializeError> {
         let value = unsafe { PyObject_GetAttr(ptr, VALUE_STR) };
         debug_assert!(unsafe { Py_REFCNT(value) >= 2 });
-        self.serialize(value)
+        let ret = self.serialize(value);
+        unsafe {
+            Py_DECREF(value);
+        }
+        ret
     }
 
     #[inline(always)]
