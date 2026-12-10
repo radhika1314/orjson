@@ -73,6 +73,19 @@ class Slotsdataclass:
 
 
 @dataclass
+class Computeddataclass:
+    computed: list = field(init=False)
+
+
+@dataclass
+class Computedslotsdataclass(Computeddataclass):
+    __slots__ = ()
+
+    def __getattr__(self, name: str) -> list:
+        return [1, 2, 3]
+
+
+@dataclass
 class Defaultdataclass:
     a: uuid.UUID
     b: AnEnum
@@ -202,6 +215,13 @@ class TestDataclass:
         obj = Slotsdataclass("a", 1, "c", "d")
         assert "__dict__" not in dir(obj)
         assert orjson.dumps(obj) == b'{"a":"a","b":1}'
+
+    def test_dataclass_slots_computed_attribute(self):
+        """
+        dumps() dataclass with __slots__ and an attribute created on access
+        """
+        obj = Computedslotsdataclass()
+        assert orjson.dumps(obj) == b'{"computed":[1,2,3]}'
 
     def test_dataclass_default(self):
         """

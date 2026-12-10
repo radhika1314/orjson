@@ -403,12 +403,20 @@ where
         &mut self,
         ptr: *mut PyObject,
     ) -> Result<(), SerializeError> {
-        let fields =
-            unsafe { PyDictRef::from_ptr_unchecked(PyObject_GetAttr(ptr, DATACLASS_FIELDS_STR)) };
+        let fields = unsafe { PyObject_GetAttr(ptr, DATACLASS_FIELDS_STR) };
+        let dict = unsafe { PyDictRef::from_ptr_unchecked(fields) };
+        let res = self.serialize_dataclass_fields(ptr, dict);
         unsafe {
-            Py_DECREF(fields.as_ptr());
+            Py_DECREF(fields);
         }
+        res
+    }
 
+    fn serialize_dataclass_fields(
+        &mut self,
+        ptr: *mut PyObject,
+        fields: PyDictRef,
+    ) -> Result<(), SerializeError> {
         let map_iter = PyDictIterator::from_dict(fields).fuse();
         if map_iter.len() == 0 {
             cold_path!();
@@ -439,17 +447,17 @@ where
             }
 
             let value = unsafe { PyObject_GetAttr(ptr, attr.as_ptr()) };
-            debug_assert!(unsafe { Py_REFCNT(value) >= 2 });
-            unsafe {
-                Py_DECREF(value);
-            }
 
             if repeating {
                 F::item_separator(&mut self.writer);
             } else {
                 repeating = true;
             }
-            self.serialize_pair(key_as_str, value)?;
+            let res = self.serialize_pair(key_as_str, value);
+            unsafe {
+                Py_DECREF(value);
+            }
+            res?;
         }
 
         F::map_close(&mut self.writer);
