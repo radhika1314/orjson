@@ -285,7 +285,7 @@ impl<'a> NumpyF64Array<'a> {
     #[cold]
     #[inline(never)]
     pub fn write<F: WriteFormatter>(&self, buf: &mut BytesWriter) {
-        F::reserve_array(buf, self.data.len(), core::mem::size_of::<f64>());
+        F::reserve_array(buf, self.data.len(), 40);
         F::array_open(buf);
         let mut repeating = false;
         for &each in self.data.iter().fuse() {

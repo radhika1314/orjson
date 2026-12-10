@@ -213,6 +213,17 @@ class TestNumpy:
             == b"[1.0,1.7976931348623157e+308]"
         )
 
+    def test_numpy_array_f64_widest(self):
+        # each element serializes to the widest f64 form (24 bytes), so the
+        # per-item reservation has to leave room for the item separators across
+        # the sizes where grow() lands capacity just below the output length
+        value = -1.7976931348623157e308
+        for n in range(1, 2048):
+            arr = numpy.full(n, value, numpy.float64)
+            assert orjson.dumps(
+                arr, option=orjson.OPT_SERIALIZE_NUMPY
+            ) == orjson.dumps(arr.tolist())
+
     def test_numpy_array_d1_bool(self):
         assert (
             orjson.dumps(
