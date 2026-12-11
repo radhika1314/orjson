@@ -44,6 +44,7 @@ pub(crate) static mut FRAGMENT_TYPE: *mut PyTypeObject = null_mut();
 pub(crate) static mut ENUM_TYPE: *mut PyTypeObject = null_mut();
 pub(crate) static mut FIELD_TYPE: *mut PyTypeObject = null_mut();
 
+pub(crate) static mut DELTA_TYPE: *mut PyTypeObject = null_mut();
 pub(crate) static mut ZONEINFO_TYPE: *mut PyTypeObject = null_mut();
 
 pub(crate) static mut UTCOFFSET_METHOD_STR: *mut PyObject = null_mut();
@@ -90,6 +91,7 @@ unsafe fn look_up_datetime() {
         DATETIME_TYPE = (*datetime_capsule).DateTimeType;
         DATE_TYPE = (*datetime_capsule).DateType;
         TIME_TYPE = (*datetime_capsule).TimeType;
+        DELTA_TYPE = (*datetime_capsule).DeltaType;
         ZONEINFO_TYPE = (*datetime_capsule).TZInfoType;
     }
 }
@@ -102,6 +104,7 @@ unsafe fn look_up_datetime() {
         DATETIME_TYPE = look_up_type_object(c"datetime", c"datetime");
         DATE_TYPE = look_up_type_object(c"datetime", c"date");
         TIME_TYPE = look_up_type_object(c"datetime", c"time");
+        DELTA_TYPE = look_up_type_object(c"datetime", c"timedelta");
         ZONEINFO_TYPE = look_up_type_object(c"zoneinfo", c"ZoneInfo");
     }
 }

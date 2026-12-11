@@ -87,9 +87,9 @@ pub(crate) use pyo3_ffi::{
     PyMethodDefPointer, PyModule_AddIntConstant, PyModuleDef, PyModuleDef_HEAD_INIT,
     PyModuleDef_Init, PyModuleDef_Slot, PyObject, PyObject_GenericGetDict, PyObject_GetAttr,
     PyObject_GetAttrString, PyObject_HasAttr, PyObject_Vectorcall, PyTuple_New, PyTuple_Type,
-    PyType_FromSpec, PyType_Slot, PyType_Spec, PyTypeObject, PyUnicode_AsUTF8AndSize,
-    PyUnicode_FromStringAndSize, PyUnicode_InternFromString, PyUnicode_New, PyUnicode_Type,
-    PyVarObject, PyVectorcall_NARGS,
+    PyType_FromSpec, PyType_IsSubtype, PyType_Slot, PyType_Spec, PyTypeObject,
+    PyUnicode_AsUTF8AndSize, PyUnicode_FromStringAndSize, PyUnicode_InternFromString,
+    PyUnicode_New, PyUnicode_Type, PyVarObject, PyVectorcall_NARGS,
 };
 
 #[allow(unused_imports, deprecated)]

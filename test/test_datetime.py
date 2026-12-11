@@ -754,6 +754,90 @@ class TestDatetime:
         for attr in ("year", "month", "day", "hour", "minute", "second", "microsecond"):
             assert getattr(obj, attr) == getattr(parsed, attr)
 
+    def test_datetime_tzinfo_base_class(self):
+        """
+        datetime.datetime with datetime.tzinfo, whose utcoffset() raises
+        """
+        with pytest.raises(orjson.JSONEncodeError):
+            orjson.dumps(datetime.datetime(2000, 1, 1, tzinfo=datetime.tzinfo()))  # type: ignore
+
+    def test_datetime_tzinfo_utcoffset_none(self):
+        """
+        datetime.datetime with tzinfo whose utcoffset() returns None
+        """
+
+        class NaiveTzinfo(datetime.tzinfo):
+            def utcoffset(self, dt):
+                return None
+
+            def dst(self, dt):
+                return None
+
+            def tzname(self, dt):
+                return "Naive"
+
+        with pytest.raises(orjson.JSONEncodeError):
+            orjson.dumps(datetime.datetime(2000, 1, 1, tzinfo=NaiveTzinfo()))
+
+    def test_datetime_tzinfo_utcoffset_invalid_type(self):
+        """
+        datetime.datetime with tzinfo whose utcoffset() returns a non-timedelta
+        """
+
+        class InvalidTzinfo(datetime.tzinfo):
+            def utcoffset(self, dt):
+                return b"AAAABBBB"
+
+            def dst(self, dt):
+                return None
+
+            def tzname(self, dt):
+                return "Invalid"
+
+        with pytest.raises(orjson.JSONEncodeError):
+            orjson.dumps(datetime.datetime(2000, 1, 1, tzinfo=InvalidTzinfo()))
+
+    def test_datetime_tzinfo_utcoffset_raises(self):
+        """
+        datetime.datetime with tzinfo whose utcoffset() raises
+        """
+
+        class RaisingTzinfo(datetime.tzinfo):
+            def utcoffset(self, dt):
+                raise ValueError("utcoffset")
+
+            def dst(self, dt):
+                return None
+
+            def tzname(self, dt):
+                return "Raising"
+
+        with pytest.raises(orjson.JSONEncodeError):
+            orjson.dumps(datetime.datetime(2000, 1, 1, tzinfo=RaisingTzinfo()))
+
+    def test_datetime_tzinfo_utcoffset_timedelta_subclass(self):
+        """
+        datetime.datetime with tzinfo whose utcoffset() returns a timedelta subclass
+        """
+
+        class Duration(datetime.timedelta):
+            pass
+
+        class SubclassTzinfo(datetime.tzinfo):
+            def utcoffset(self, dt):
+                return Duration(hours=2)
+
+            def dst(self, dt):
+                return None
+
+            def tzname(self, dt):
+                return "Subclass"
+
+        assert (
+            orjson.dumps(datetime.datetime(2000, 1, 1, tzinfo=SubclassTzinfo()))
+            == b'"2000-01-01T00:00:00+02:00"'
+        )
+
 
 class TestDate:
     def test_date(self):
